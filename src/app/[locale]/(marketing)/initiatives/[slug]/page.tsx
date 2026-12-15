@@ -75,7 +75,6 @@ export default function InitiativeDetailsPage() {
   const subtitle = initiative ? pickLocalized(initiative.subtitle, (initiative as any).subtitleAr, isArabic) : '';
   const description = initiative ? pickLocalized(initiative.description, (initiative as any).descriptionAr, isArabic) : '';
   const purpose = initiative ? pickLocalized(initiative.purpose, (initiative as any).purposeAr, isArabic) : '';
-  const badge = initiative ? pickLocalized(initiative.badge, (initiative as any).badgeAr, isArabic) : '';
   const websiteLabel = initiative
     ? pickLocalized(initiative.websiteButtonLabel, initiative.websiteButtonLabelAr, isArabic)
     : '';
@@ -155,11 +154,6 @@ export default function InitiativeDetailsPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                 <div className="relative z-10 flex h-full flex-col justify-end gap-5 p-6 sm:p-10">
                   <div className="flex flex-wrap items-center gap-3">
-                    {badge && (
-                      <span className="rounded-full bg-[#781E36] px-4 py-1.5 text-xs font-bold text-white shadow-md">
-                        {badge}
-                      </span>
-                    )}
                     {initiative.isFeatured && (
                       <span className="rounded-full bg-white/95 px-4 py-1.5 text-xs font-bold text-[#781E36] shadow-sm">
                         {t('featured')}
@@ -218,12 +212,12 @@ export default function InitiativeDetailsPage() {
                     <h2 className="text-2xl font-bold text-[#781E36]">{t('aboutTitle')}</h2>
                   </div>
                   {description && (
-                    <p className="text-base leading-[30px] text-[#757575]">{description}</p>
+                    <p className="text-base leading-[30px] text-[#757575] whitespace-pre-line">{description}</p>
                   )}
                   {purpose && (
                     <>
                       <h3 className="mt-8 text-xl font-semibold text-black leading-[30px]">{t('purpose')}</h3>
-                      <p className="mt-1 text-base leading-[30px] text-[#757575]">{purpose}</p>
+                      <p className="mt-1 text-base leading-[30px] text-[#757575] whitespace-pre-line">{purpose}</p>
                     </>
                   )}
                   {objectives.length > 0 && (
@@ -231,7 +225,7 @@ export default function InitiativeDetailsPage() {
                       <h3 className="mt-6 text-xl font-semibold text-black leading-[30px]">{t('objective')}</h3>
                       <ul className="mt-2 flex flex-col gap-1">
                         {objectives.map((point, i) => (
-                          <li key={i} className="flex items-start gap-2 text-base leading-[30px] text-[#757575]">
+                          <li key={i} className="flex items-start gap-2 text-base leading-[30px] text-[#757575] whitespace-pre-line">
                             <span className="mt-[9px] h-[10px] w-[10px] shrink-0 rounded-full bg-[#781E36]" />
                             {point}
                           </li>
@@ -251,11 +245,11 @@ export default function InitiativeDetailsPage() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {basicInfo.map((item, i) => (
-                      <div key={i} className="flex items-center gap-[12px]">
+                      <div key={i} className="flex items-start gap-[12px]">
                         <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-[#E8CFC1] p-[7px]">
                           <Building2 className="h-5 w-5 text-[#781E36]" />
                         </div>
-                        <span className="text-sm md:text-base font-semibold text-[#781E36] leading-[28px]">{item}</span>
+                        <span className="text-sm md:text-base font-semibold text-[#781E36] leading-[28px] whitespace-pre-line">{item}</span>
                       </div>
                     ))}
                   </div>
@@ -291,7 +285,7 @@ export default function InitiativeDetailsPage() {
                     {benefits.map((benefit: string, i: number) => (
                       <div key={i} className="flex gap-[10px] rounded-[16px] border border-[#E8CFC1] bg-white p-[10px]">
                         <CheckCircle2 className="h-5 w-5 shrink-0 text-[#781E36] mt-1" />
-                        <span className="text-base font-semibold text-[#781E36] leading-[30px]">{benefit}</span>
+                        <span className="text-base font-semibold text-[#781E36] leading-[30px] whitespace-pre-line">{benefit}</span>
                       </div>
                     ))}
                   </div>
@@ -316,7 +310,7 @@ export default function InitiativeDetailsPage() {
                       return (
                         <div key={i} className="flex items-center gap-3">
                           <Icon className="h-5 w-5 shrink-0 text-[#E8CFC1]" />
-                          <span className="text-base font-semibold text-white leading-7">{item}</span>
+                          <span className="text-base font-semibold text-white leading-7 whitespace-pre-line">{item}</span>
                         </div>
                       );
                     })}

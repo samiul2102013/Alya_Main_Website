@@ -75,6 +75,35 @@ const EMIRATE_AR: Record<string, string> = {
   'umm al-quwain': 'أم القيوين',
 };
 
+const EMIRATE_EN: Record<string, string> = {
+  'abu dhabi': 'Abu Dhabi',
+  'abudhabi': 'Abu Dhabi',
+  'abu-dhabi': 'Abu Dhabi',
+  'dubai': 'Dubai',
+  'sharjah': 'Sharjah',
+  'ajman': 'Ajman',
+  'ras al khaimah': 'Ras Al Khaimah',
+  'rasalkhaimah': 'Ras Al Khaimah',
+  'ras-al-khaimah': 'Ras Al Khaimah',
+  'fujairah': 'Fujairah',
+  'umm al quwain': 'Umm Al-Quwain',
+  'ummalquwain': 'Umm Al-Quwain',
+  'umm-al-quwain': 'Umm Al-Quwain',
+  'umm al-quwain': 'Umm Al-Quwain',
+};
+
+function normalizeEmirateKey(value: string): string {
+  return value.toLowerCase().replace(/[\s_-]+/g, '').trim();
+}
+
+const EMIRATE_AR_NORMALIZED: Record<string, string> = Object.fromEntries(
+  Object.entries(EMIRATE_AR).map(([key, value]) => [normalizeEmirateKey(key), value]),
+);
+
+const EMIRATE_EN_NORMALIZED: Record<string, string> = Object.fromEntries(
+  Object.entries(EMIRATE_EN).map(([key, value]) => [normalizeEmirateKey(key), value]),
+);
+
 const SESSION_TYPE_AR: Record<string, string> = {
   counseling: 'الاستشارات',
   financial: 'المالية',
@@ -259,10 +288,8 @@ export function localizeOrganization(value: unknown, isArabic: boolean): string 
 export function localizeEmirate(value: unknown, isArabic: boolean): string {
   const raw = safeString(value);
   if (!raw) return '';
-  if (!isArabic) return raw;
-  const key = raw.toLowerCase().trim();
-  const compact = key.replace(/\s+/g, ' ').replace(/-/g, ' ').trim().replace(/\s+/g, ' ');
-  return EMIRATE_AR[key] ?? EMIRATE_AR[compact] ?? EMIRATE_AR[key.replace(/-/g, '')] ?? raw;
+  const key = normalizeEmirateKey(raw);
+  return (isArabic ? EMIRATE_AR_NORMALIZED[key] : EMIRATE_EN_NORMALIZED[key]) ?? raw;
 }
 
 export function localizeCity(value: unknown, isArabic: boolean): string {

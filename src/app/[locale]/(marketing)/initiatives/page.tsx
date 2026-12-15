@@ -468,11 +468,6 @@ export default function InitiativesPage() {
                     ) : (
                       <div className="absolute inset-0 bg-gradient-to-br from-[#98142f] via-[#781E36] to-[#3f1220]" />
                     )}
-                    {item.badge && (
-                      <div className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#781E36] shadow-sm">
-                        {item.badge}
-                      </div>
-                    )}
                   </div>
                   <div className="flex flex-col p-5 gap-3 flex-1">
                     <div className="flex flex-col gap-2">

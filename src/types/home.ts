@@ -26,7 +26,6 @@ export interface NewsItem {
 
 export interface InitiativeItem {
   id: string;
-  badge: string;
   title: string;
   description: string;
   details: string;

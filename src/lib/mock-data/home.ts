@@ -132,7 +132,6 @@ export const homeContent: HomeContent = {
   initiatives: [
     {
       id: 'init-1',
-      badge: 'Registration Open',
       title: 'Mawaddah National Family Preparedness Program',
       description:
         'A comprehensive 4-week interactive workshop series covering effective communication, emotional intelligence, conflict resolution, and financial budgeting for engaged couples.',
@@ -146,7 +145,6 @@ export const homeContent: HomeContent = {
     },
     {
       id: 'init-2',
-      badge: 'Government Supported',
       title: 'Al Thaker Marriage Grant & Housing Relief 2026',
       description:
         'Official government financial relief program providing non-refundable grants up to AED 70,000 alongside subsidized residential land plots for eligible Emirati citizens.',
