@@ -12,6 +12,16 @@ import { pickLocalized } from '@/lib/auto-translate';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
 
+const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+
+function findEmailInLines(lines: string[] | undefined): string {
+  for (const line of lines ?? []) {
+    const match = String(line || '').match(EMAIL_PATTERN);
+    if (match) return match[0];
+  }
+  return '';
+}
+
 const containerVariants = {
   hidden: {},
   visible: {
@@ -88,6 +98,11 @@ export default function ContactPage() {
   const hoursLines = isArabic && contactContent?.hoursLinesAr?.length ? contactContent.hoursLinesAr : (contactContent?.hoursLines?.length ? contactContent.hoursLines : i18nHoursLines);
   const inquiriesLines = isArabic && contactContent?.inquiriesLinesAr?.length ? contactContent.inquiriesLinesAr : (contactContent?.inquiriesLines?.length ? contactContent.inquiriesLines : i18nInquiriesLines);
   const supportLines = isArabic && contactContent?.supportLinesAr?.length ? contactContent.supportLinesAr : (contactContent?.supportLines?.length ? contactContent.supportLines : i18nSupportLines);
+  const supportEmail =
+    findEmailInLines(supportLines) ||
+    findEmailInLines(inquiriesLines) ||
+    findEmailInLines(addressLines) ||
+    'info@marage.ae';
 
   const secVis = contactContent?.sectionVisibility ?? {};
   const showHero        = true;
@@ -161,9 +176,9 @@ export default function ContactPage() {
                   <Link href="/consultation" className="flex h-[60px] w-full sm:w-[300px] items-center justify-center gap-2 rounded-[20px] bg-[#781E36] px-[10px] text-sm font-bold text-white shadow-lg hover:bg-[#B83A4A] transition-colors">
                     {cmsBrowseSession}
                   </Link>
-                  <Link href="mailto:info@marage.ae" className="flex h-[60px] w-full sm:w-[300px] items-center justify-center gap-2 rounded-[20px] border-2 border-[#781E36] bg-transparent px-[10px] text-sm font-bold text-[#781E36] hover:bg-[#781E36] hover:text-white transition-colors">
+                  <a href={`mailto:${supportEmail}`} className="flex h-[60px] w-full sm:w-[300px] items-center justify-center gap-2 rounded-[20px] border-2 border-[#781E36] bg-transparent px-[10px] text-sm font-bold text-[#781E36] hover:bg-[#781E36] hover:text-white transition-colors">
                     {cmsContactSupport}
-                  </Link>
+                  </a>
                 </div>
               </div>
               <div className="w-full max-w-[640px]">
