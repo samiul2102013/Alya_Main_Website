@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api/base-url';
 export interface ShortResource {
   title?: string;
   titleAr?: string;
@@ -47,7 +48,7 @@ export interface PublicShortDetail extends PublicShort {
 }
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+  getApiBaseUrl();
 
 export interface PaginationMeta {
   page: number;

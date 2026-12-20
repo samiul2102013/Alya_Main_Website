@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api/base-url';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -63,7 +64,7 @@ export default function Navbar({
 
   useEffect(() => {
     if (hasInitialHidden) return;
-    const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+    const API_URL = getApiBaseUrl();
     Promise.allSettled([
       getPresentations(),
       fetch(`${API_URL}/about`, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null),

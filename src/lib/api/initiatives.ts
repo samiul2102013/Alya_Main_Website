@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api/base-url';
 export interface PublicInitiative {
   id: string;
   slug: string;
@@ -51,7 +52,7 @@ export interface InitiativesPage {
   };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+const API_URL = getApiBaseUrl();
 
 export async function getPublishedInitiatives(
   params: Record<string, string> = {},

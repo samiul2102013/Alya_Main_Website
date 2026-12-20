@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api/base-url';
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
@@ -10,7 +11,7 @@ import Reveal from '@/components/shared/Reveal';
 import { useContactContent } from '@/hooks/useContactContent';
 import { pickLocalized } from '@/lib/auto-translate';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+const API_URL = getApiBaseUrl();
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 

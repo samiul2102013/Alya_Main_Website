@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api/base-url';
 export interface AboutOffering {
   title: string;
   titleAr: string;
@@ -78,7 +79,7 @@ export interface AboutContent {
   sectionVisibility?: Record<string, boolean>;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+const API_URL = getApiBaseUrl();
 
 export async function getAboutContent(): Promise<AboutContent | null> {
   try {

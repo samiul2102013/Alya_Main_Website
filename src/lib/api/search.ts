@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/lib/api/base-url';
 import type { PublicInitiative } from './initiatives';
 import type { PublicShort } from './shorts';
 import type { PublicNews } from './news';
@@ -13,7 +14,7 @@ export interface GlobalSearchResult {
   emirates: PublicEmirate[];
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+const API_URL = getApiBaseUrl();
 
 export async function getGlobalSearch(q: string): Promise<GlobalSearchResult> {
   const empty: GlobalSearchResult = { q, shorts: [], news: [], consultations: [], initiatives: [], emirates: [] };

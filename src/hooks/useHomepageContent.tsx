@@ -1,4 +1,5 @@
 'use client';
+import { getApiBaseUrl } from '@/lib/api/base-url';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 import { pickLocalized } from '@/lib/auto-translate';
@@ -85,7 +86,7 @@ export function useHomepageContent(): HomepageData {
   useEffect(() => {
     if (ctx) return;
     let mounted = true;
-    const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
+    const API_URL = getApiBaseUrl();
     fetch(`${API_URL}/homepage`, { cache: 'no-store' })
       .then((res) => {
         if (res.status === 404) {
