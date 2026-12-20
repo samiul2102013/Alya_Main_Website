@@ -19,15 +19,17 @@ const FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?q=80&w=600&auto=format&fit=crop',
 ];
 
-export default function MarriageShorts() {
+export default function MarriageShorts({ initialVideos }: { initialVideos?: PublicShort[] } = {}) {
   const t = useTranslations('home');
   const locale = useLocale();
   const isArabic = locale === 'ar';
   const { content, localize, loading: homepageLoading } = useHomepageContent();
-  const [videos, setVideos] = useState<PublicShort[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = initialVideos !== undefined;
+  const [videos, setVideos] = useState<PublicShort[]>(() => (initialVideos ?? []).slice(0, 4));
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (hasInitial) return;
     let mounted = true;
     getPublishedShorts()
       .then((items) => {
@@ -42,34 +44,16 @@ export default function MarriageShorts() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [hasInitial]);
 
   const sectionTitle = localize(content?.shortsTitle ?? '', content?.shortsTitleAr ?? '') || t('shortsTitle');
   const sectionSubtitle = localize(content?.shortsSubtitle ?? '', content?.shortsSubtitleAr ?? '') || t('shortsSubtitle');
   const ctaLabel = localize(content?.shortsCtaLabel ?? '', content?.shortsCtaLabelAr ?? '') || t('shortsWatchReel');
   const emptyText = localize(content?.shortsEmptyText ?? '', content?.shortsEmptyTextAr ?? '') || t('shortsEmpty');
 
-  const fallbackList = (Array.isArray(t.raw('shorts')) ? (t.raw('shorts') as Array<{
-    title: string;
-    category: string;
-    duration: string;
-    date: string;
-  }>) : []) || [];
-
-  const displayVideos = videos.length > 0 ? videos : fallbackList.map((item, idx) => ({
-    id: `fallback-${idx}`,
-    videoTitle: item.title,
-    videoTitleAr: '',
-    slug: 'featured-marriage-guidance',
-    category: item.category,
-    organization: 'Wileef.ae',
-    maritalStage: 'All Stages',
-    duration: item.duration,
-    coverImage: FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length],
-    views: 1250 * (idx + 1),
-    publishedAt: item.date,
-    status: 'published',
-  }));
+  // Always render database-backed videos (or the empty state) — never a
+  // stale static list from the i18n bundle while/after data loads.
+  const displayVideos = videos;
   const videoTitle = (short: { videoTitle: string; videoTitleAr?: string }) =>
     localizeTitle(short.videoTitle, short.videoTitleAr, isArabic);
   const videoCategory = (category: string) => localizeCategory(category, isArabic);

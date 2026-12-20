@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { pickLocalized } from '@/lib/auto-translate';
-import { getContactContent, type ContactContent } from '@/lib/api/contact';
+import { type ContactContent } from '@/lib/api/contact';
 
 export interface ContactData {
   content: ContactContent | null;
@@ -12,14 +12,16 @@ export interface ContactData {
   localize: (en: unknown, ar: unknown) => string;
 }
 
-export function useContactContent(): ContactData {
+export function useContactContent(initialContent?: ContactContent | null): ContactData {
   const locale = useLocale();
   const isArabic = locale === 'ar';
-  const [content, setContent] = useState<ContactContent | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = initialContent !== undefined;
+  const [clientContent, setClientContent] = useState<ContactContent | null>(null);
+  const [loading, setLoading] = useState(!hasInitial);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (hasInitial) return;
     let mounted = true;
     const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
     fetch(`${API_URL}/contact`, { cache: 'no-store' })
@@ -31,13 +33,20 @@ export function useContactContent(): ContactData {
         if (!res.ok) return null;
         return res.json() as Promise<ContactContent>;
       })
-      .then((c) => { if (mounted && c) setContent(c); })
+      .then((c) => { if (mounted && c) setClientContent(c); })
       .catch(() => {})
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [hasInitial]);
+
+  const content = hasInitial ? (initialContent ?? null) : clientContent;
 
   const localize = (en: unknown, ar: unknown): string => pickLocalized(en, ar, isArabic);
 
-  return { content, loading, notFound, localize };
+  return {
+    content,
+    loading: hasInitial ? false : loading,
+    notFound: hasInitial ? false : notFound,
+    localize,
+  };
 }

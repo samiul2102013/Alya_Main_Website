@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
 import { localizeCategory, localizeTitle, localizeSessionType, localizeEmirate } from '@/lib/localize-category';
@@ -48,7 +48,13 @@ function toLocalized(s: PublicConsultation, index: number, isArabic: boolean): L
   };
 }
 
-export default function ConsultationSessions() {
+export default function ConsultationSessions({
+  initialItems,
+  initialTotalPages,
+}: {
+  initialItems?: PublicConsultation[];
+  initialTotalPages?: number;
+} = {}) {
   const t = useTranslations('home');
   const locale = useLocale();
   const isArabic = locale === 'ar';
@@ -61,13 +67,21 @@ export default function ConsultationSessions() {
   const freeTabLabel = localize(content?.consultationsFreeTab ?? '', content?.consultationsFreeTabAr ?? '') || t('freeSession');
   const paidTabLabel = localize(content?.consultationsPaidTab ?? '', content?.consultationsPaidTabAr ?? '') || t('paidSession');
 
-  const [items, setItems] = useState<LocalizedSession[]>([]);
+  const hasInitial = initialItems !== undefined;
+  const skipInitialLoad = useRef(hasInitial);
+  const [items, setItems] = useState<LocalizedSession[]>(() =>
+    (initialItems ?? []).map((s, i) => toLocalized(s, i, isArabic)),
+  );
   const [activeTab, setActiveTab] = useState<'free' | 'paid'>('free');
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [totalPages, setTotalPages] = useState(initialTotalPages ?? 1);
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (skipInitialLoad.current) {
+      skipInitialLoad.current = false;
+      return;
+    }
     let cancelled = false;
     async function load() {
       const result = await getPublishedConsultationsPage({

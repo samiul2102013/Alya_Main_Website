@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
 import { localizeCategory, localizeTitle } from '@/lib/localize-category';
@@ -10,7 +10,7 @@ import Heading from '../shared/Heading';
 import Pagination from '../shared/Pagination';
 import { Calendar, ArrowRight, Bookmark } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { getPublishedNewsPage } from '@/lib/api/news';
+import { getPublishedNewsPage, type PublicNews } from '@/lib/api/news';
 import { homeContent } from '@/lib/mock-data/home';
 
 const fallbackImages = homeContent.latestNews.map((n) => n.image.src);
@@ -25,58 +25,79 @@ interface NewsDisplayItem {
   slug?: string;
 }
 
+function mapNewsItems(
+  data: PublicNews[],
+  arabic: boolean,
+  fallbackImgs: string[],
+): NewsDisplayItem[] {
+  return data.map((n) => ({
+    tag: localizeCategory(n.category, arabic) || (arabic ? 'الأخبار' : 'News'),
+    date: n.publishedDate || new Date().toISOString().slice(0, 10),
+    title: localizeTitle(n.articleTitle, n.articleTitleAr, arabic),
+    excerpt: localizeTitle(n.articleTitle, n.articleTitleAr, arabic),
+    image: n.coverImage || fallbackImgs[0],
+    slug: n.slug,
+  }));
+}
+
 function useLatestNews(
   fallback: { tag: string; date: string; title: string; excerpt: string }[],
   fallbackImgs: string[],
   isArabic: boolean,
+  initialItems?: PublicNews[],
+  initialTotalPages?: number,
 ): { items: NewsDisplayItem[]; page: number; totalPages: number; setPage: (p: number) => void } {
+  const hasInitial = initialItems !== undefined;
   const [items, setItems] = useState<NewsDisplayItem[]>(() =>
-    fallback.map((n, i) => ({ ...n, image: fallbackImgs[i % fallbackImgs.length] })),
+    hasInitial
+      ? mapNewsItems(initialItems as PublicNews[], isArabic, fallbackImgs)
+      : fallback.map((n, i) => ({ ...n, image: fallbackImgs[i % fallbackImgs.length] })),
   );
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(hasInitial ? (initialTotalPages ?? 1) : 1);
+  const skipInitialPage = useRef(hasInitial);
 
   useEffect(() => {
+    if (skipInitialPage.current && page === 1) {
+      skipInitialPage.current = false;
+      return;
+    }
     let cancelled = false;
-    const arabic = isArabic;
-    // fallback / fallbackImgs are stable seed/translation data for when the API returns empty.
     getPublishedNewsPage({ page: String(page), perPage: String(ITEMS_PER_PAGE) })
       .then(({ data, meta }) => {
         if (cancelled) return;
-        if (!data.length) {
-          setItems(
-            fallback.map((n, i) => ({ ...n, image: fallbackImgs[i % fallbackImgs.length] })),
-          );
-          setTotalPages(1);
-          return;
-        }
-        const mapped: NewsDisplayItem[] = data.map((n) => ({
-          tag: localizeCategory(n.category, arabic) || (arabic ? 'الأخبار' : 'News'),
-          date: n.publishedDate || new Date().toISOString().slice(0, 10),
-          title: localizeTitle(n.articleTitle, n.articleTitleAr, arabic),
-          excerpt: localizeTitle(n.articleTitle, n.articleTitleAr, arabic),
-          image: n.coverImage || fallbackImgs[0],
-          slug: n.slug,
-        }));
-        setItems(mapped);
+        setItems(mapNewsItems(data, isArabic, fallbackImgs));
         setTotalPages(meta.totalPages);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, isArabic]);
 
   return { items, page, totalPages, setPage };
 }
 
-export default function LatestNews() {
+export default function LatestNews({
+  initialItems,
+  initialTotalPages,
+}: {
+  initialItems?: PublicNews[];
+  initialTotalPages?: number;
+} = {}) {
   const t = useTranslations('home');
   const locale = useLocale();
   const isArabic = locale === 'ar';
   const { content, localize, loading: homepageLoading } = useHomepageContent();
   const fallbackItems = t.raw('news') as { tag: string; date: string; title: string; excerpt: string }[];
-  const { items, page, totalPages, setPage } = useLatestNews(fallbackItems, fallbackImages, isArabic);
+  const { items, page, totalPages, setPage } = useLatestNews(
+    fallbackItems,
+    fallbackImages,
+    isArabic,
+    initialItems,
+    initialTotalPages,
+  );
   const onPageChange = useCallback((p: number) => {
     setPage(p);
     // Bug-11: after changing page, scroll back to the top of this section

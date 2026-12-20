@@ -9,20 +9,23 @@ import { getPrivacyPolicy, getTerms, type PublicStaticPage } from '@/lib/api/set
 
 interface StaticContentPageProps {
   type: 'privacy' | 'terms';
+  initialData?: PublicStaticPage | null;
 }
 
-export default function StaticContentPage({ type }: StaticContentPageProps) {
+export default function StaticContentPage({ type, initialData }: StaticContentPageProps) {
   const t = useTranslations('static');
   const tNav = useTranslations('nav');
-  const [data, setData] = useState<PublicStaticPage | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = initialData !== undefined;
+  const [clientData, setClientData] = useState<PublicStaticPage | null>(null);
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (hasInitial) return;
     let mounted = true;
     const load = async () => {
       const result = type === 'privacy' ? await getPrivacyPolicy() : await getTerms();
       if (mounted) {
-        setData(result);
+        setClientData(result);
         setLoading(false);
       }
     };
@@ -30,7 +33,10 @@ export default function StaticContentPage({ type }: StaticContentPageProps) {
     return () => {
       mounted = false;
     };
-  }, [type]);
+  }, [type, hasInitial]);
+
+  const data = hasInitial ? (initialData ?? null) : clientData;
+  const isLoading = hasInitial ? false : loading;
 
   const title = type === 'privacy' ? t('privacyTitle') : t('termsTitle');
 
@@ -46,7 +52,7 @@ export default function StaticContentPage({ type }: StaticContentPageProps) {
             <h1 className="font-bold text-[#781E36] text-3xl sm:text-4xl md:text-[40px] leading-snug mb-8">
               {title}
             </h1>
-            {loading ? (
+            {isLoading ? (
               <p className="text-[#6B5B57] text-base">{t('loading')}</p>
             ) : data?.content ? (
               <div

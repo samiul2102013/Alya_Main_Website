@@ -15,13 +15,6 @@ import { getPublishedInitiativesPage, type PublicInitiative } from '@/lib/api/in
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=900&auto=format&fit=crop';
 
-interface FallbackInitiative {
-  title: string;
-  description: string;
-  details: string;
-  ctaLabel: string;
-}
-
 function formatDetails(initiative: PublicInitiative, isArabic: boolean) {
   const category = localizeCategory(initiative.category, isArabic);
   return [category, localizeEmirate(initiative.emirates, isArabic), initiative.startDate, initiative.endDate]
@@ -29,14 +22,20 @@ function formatDetails(initiative: PublicInitiative, isArabic: boolean) {
     .join(' • ');
 }
 
-export default function UpcomingInitiatives() {
+export default function UpcomingInitiatives({
+  initialItems,
+}: {
+  initialItems?: PublicInitiative[];
+} = {}) {
   const t = useTranslations('home');
   const locale = useLocale();
   const isArabic = locale === 'ar';
   const { content, localize } = useHomepageContent();
-  const [items, setItems] = useState<PublicInitiative[]>([]);
+  const hasInitial = initialItems !== undefined;
+  const [items, setItems] = useState<PublicInitiative[]>(initialItems ?? []);
 
   useEffect(() => {
+    if (hasInitial) return;
     let cancelled = false;
     getPublishedInitiativesPage({ page: '1', perPage: '50', listed: '1' })
       .then(({ data }) => {
@@ -48,7 +47,7 @@ export default function UpcomingInitiatives() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hasInitial]);
 
   const sectionTitle = localize(content?.initiativesTitle ?? '', content?.initiativesTitleAr ?? '') || t('initiativesTitle');
   const sectionSubtitle = localize(content?.initiativesSubtitle ?? '', content?.initiativesSubtitleAr ?? '') || t('initiativesSubtitle');
@@ -57,25 +56,14 @@ export default function UpcomingInitiatives() {
     localize(content?.initiativesSecondaryCtaLabel ?? '', content?.initiativesSecondaryCtaLabelAr ?? '') ||
     t('initiativesTitle');
 
-  const fallbackList = (t.raw('initiatives') as FallbackInitiative[]) || [];
-
-  const cards = items.length > 0
-    ? items.map((initiative) => ({
-        key: initiative.id,
-        title: localizeTitle(initiative.title, initiative.titleAr, isArabic),
-        description: localizeTitle(initiative.subtitle || '', initiative.subtitleAr || '', isArabic),
-        details: formatDetails(initiative, isArabic),
-        image: initiative.coverImage || FALLBACK_IMAGE,
-        href: initiative.slug ? `/initiatives/${initiative.slug}` : '/initiatives',
-      }))
-    : fallbackList.map((item, index) => ({
-        key: `fallback-${index}`,
-        title: item.title,
-        description: item.description,
-        details: item.details,
-        image: FALLBACK_IMAGE,
-        href: '/initiatives',
-      }));
+  const cards = items.map((initiative) => ({
+    key: initiative.id,
+    title: localizeTitle(initiative.title, initiative.titleAr, isArabic),
+    description: localizeTitle(initiative.subtitle || '', initiative.subtitleAr || '', isArabic),
+    details: formatDetails(initiative, isArabic),
+    image: initiative.coverImage || FALLBACK_IMAGE,
+    href: initiative.slug ? `/initiatives/${initiative.slug}` : '/initiatives',
+  }));
 
   return (
     <Section background="default" spacing="none" id="initiatives" containerClassName="!max-w-[1440px]" className="py-[64px] sm:py-[80px] scroll-mt-20">

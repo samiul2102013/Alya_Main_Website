@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { pickLocalized } from '@/lib/auto-translate';
-import { getAboutContent, type AboutContent, type AboutOffering, type AboutImpact } from '@/lib/api/about';
+import { type AboutContent, type AboutOffering, type AboutImpact } from '@/lib/api/about';
 
 export interface AboutData {
   content: AboutContent | null;
@@ -17,14 +17,16 @@ export interface AboutData {
   localizeImpact: (i: AboutImpact) => { label: string; value: string };
 }
 
-export function useAboutContent(): AboutData {
+export function useAboutContent(initialContent?: AboutContent | null): AboutData {
   const locale = useLocale();
   const isArabic = locale === 'ar';
-  const [content, setContent] = useState<AboutContent | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = initialContent !== undefined;
+  const [clientContent, setClientContent] = useState<AboutContent | null>(null);
+  const [loading, setLoading] = useState(!hasInitial);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    if (hasInitial) return;
     let mounted = true;
     const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
     fetch(`${API_URL}/about`, { cache: 'no-store' })
@@ -36,11 +38,13 @@ export function useAboutContent(): AboutData {
         if (!res.ok) return null;
         return res.json() as Promise<AboutContent>;
       })
-      .then((c) => { if (mounted && c) setContent(c); })
+      .then((c) => { if (mounted && c) setClientContent(c); })
       .catch(() => {})
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [hasInitial]);
+
+  const content = hasInitial ? (initialContent ?? null) : clientContent;
 
   const localize = (en: unknown, ar: unknown): string => pickLocalized(en, ar, isArabic);
 
@@ -54,5 +58,12 @@ export function useAboutContent(): AboutData {
     value: pickLocalized(i.value, i.valueAr, isArabic),
   });
 
-  return { content, loading, notFound, localize, localizeOffering, localizeImpact };
+  return {
+    content,
+    loading: hasInitial ? false : loading,
+    notFound: hasInitial ? false : notFound,
+    localize,
+    localizeOffering,
+    localizeImpact,
+  };
 }

@@ -42,7 +42,11 @@ function UKIcon() {
     </svg>
   );
 }
-export default function Navbar() {
+export default function Navbar({
+  initialHiddenPages,
+}: {
+  initialHiddenPages?: string[];
+} = {}) {
   const t = useTranslations('nav');
   const locale = useLocale();
   const router = useRouter();
@@ -52,9 +56,13 @@ export default function Navbar() {
   const [langOpen, setLangOpen] = useState(false);
 
   // Track which pages are published (visible in navbar)
-  const [hiddenPages, setHiddenPages] = useState<Set<string>>(new Set());
+  const hasInitialHidden = initialHiddenPages !== undefined;
+  const [hiddenPages, setHiddenPages] = useState<Set<string>>(
+    () => new Set(initialHiddenPages ?? []),
+  );
 
   useEffect(() => {
+    if (hasInitialHidden) return;
     const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000/api';
     Promise.allSettled([
       getPresentations(),
@@ -80,7 +88,7 @@ export default function Navbar() {
       else if ((contactData as any).published === false) hidden.add('contact');
       setHiddenPages(hidden);
     }).catch(() => {/* silently ignore */});
-  }, []);
+  }, [hasInitialHidden]);
 
   const allNavLinks = [
     { label: t('home'),         href: '/',            key: null },

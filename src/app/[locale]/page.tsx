@@ -1,39 +1,53 @@
-'use client';
-import React from 'react';
-import { useLocale } from 'next-intl';
-import Hero from '@/components/sections/Hero';
-import FeatureGrid from '@/components/sections/FeatureGrid';
-import MarriageShorts from '@/components/sections/MarriageShorts';
-import LatestNews from '@/components/sections/LatestNews';
-import UpcomingInitiatives from '@/components/sections/UpcomingInitiatives';
-import ConsultationSessions from '@/components/sections/ConsultationSessions';
-import ExploreByEmirate from '@/components/sections/ExploreByEmirate';
-import CTA from '@/components/sections/CTA';
-import { useHomepageContent, DEFAULT_SECTION_VISIBILITY } from '@/hooks/useHomepageContent';
+import HomePageClient, { type HomeInitialSections } from '@/components/home/HomePageClient';
+import { getHomepageContent } from '@/lib/api/homepage';
+import { getPublishedShorts } from '@/lib/api/shorts';
+import { getPublishedNewsPage } from '@/lib/api/news';
+import { getPublishedInitiativesPage } from '@/lib/api/initiatives';
+import { getPublishedConsultationsPage } from '@/lib/api/consultations';
+import { getPublishedEmirates } from '@/lib/api/emirates';
 
-export default function HomePage() {
-  const { sectionVisibility, notFound } = useHomepageContent();
-  const locale = useLocale();
-  const vis = { ...DEFAULT_SECTION_VISIBILITY, ...sectionVisibility };
+export const dynamic = 'force-dynamic';
 
-  if (notFound) {
-    return (
-      <div className="bg-white min-h-[60vh] flex flex-col items-center justify-center gap-4 p-8">
-        <p className="text-base font-normal text-[#6B5B57]">{locale === 'ar' ? 'المحتوى غير متوفر.' : 'This content is not available.'}</p>
-      </div>
-    );
-  }
+export default async function HomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  const [content, shorts, news, initiatives, consultations, emirates] = await Promise.all([
+    getHomepageContent().catch(() => null),
+    getPublishedShorts().catch(() => []),
+    getPublishedNewsPage({ page: '1', perPage: '9' }).catch(() => ({
+      data: [],
+      meta: { page: 1, perPage: 9, total: 0, totalPages: 1 },
+    })),
+    getPublishedInitiativesPage({ page: '1', perPage: '50', listed: '1' }).catch(() => ({
+      data: [],
+      meta: { page: 1, perPage: 50, total: 0, totalPages: 1 },
+    })),
+    getPublishedConsultationsPage({ page: '1', perPage: '6', free: '1' }).catch(() => ({
+      data: [],
+      meta: { page: 1, perPage: 6, total: 0, totalPages: 1 },
+    })),
+    getPublishedEmirates().catch(() => []),
+  ]);
+
+  const initialSections: HomeInitialSections = {
+    shorts,
+    news: news.data,
+    newsTotalPages: news.meta.totalPages,
+    initiatives: initiatives.data,
+    consultations: consultations.data,
+    consultationsTotalPages: consultations.meta.totalPages,
+    emirates,
+  };
 
   return (
-    <>
-      <Hero />
-      {vis.stats && <FeatureGrid />}
-      {vis.shorts && <MarriageShorts />}
-      {vis.news && <LatestNews />}
-      {vis.initiatives && <UpcomingInitiatives />}
-      {vis.consultations && <ConsultationSessions />}
-      {vis.emirates && <ExploreByEmirate />}
-      {vis.cta && <CTA />}
-    </>
+    <HomePageClient
+      key={locale}
+      initialContent={content}
+      initialSections={initialSections}
+    />
   );
 }

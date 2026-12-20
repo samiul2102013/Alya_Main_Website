@@ -10,7 +10,7 @@ import Reveal from '../shared/Reveal';
 import Heading from '../shared/Heading';
 import Pagination from '../shared/Pagination';
 import { MapPin, Building2, ChevronRight } from 'lucide-react';
-import { getPublishedEmirates } from '@/lib/api/emirates';
+import { getPublishedEmirates, type PublicEmirate } from '@/lib/api/emirates';
 
 const EMIRATES_PER_PAGE = 6;
 
@@ -30,18 +30,35 @@ interface EmirateItem {
   image: string;
 }
 
-export default function ExploreByEmirate() {
+function mapEmirateItems(list: PublicEmirate[], isArabic: boolean): EmirateItem[] {
+  return list.map((e, i) => ({
+    slug: e.slug,
+    name: localizeTitle(e.emiratesName, e.emiratesNameAr, isArabic),
+    title: localizeTitle(e.title || e.emiratesName, e.titleAr || e.emiratesNameAr, isArabic),
+    centerCount: localizeTitle(e.centerCount, e.centerCountAr, isArabic),
+    image: e.image || fallbackImages[i % fallbackImages.length],
+  }));
+}
+
+export default function ExploreByEmirate({
+  initialEmirates,
+}: {
+  initialEmirates?: PublicEmirate[];
+} = {}) {
   const t = useTranslations('home');
   const locale = useLocale();
   const isArabic = locale === 'ar';
   const { content, localize, loading: homepageLoading } = useHomepageContent();
+  const hasInitial = initialEmirates !== undefined;
   const fallback = t.raw('emirates') as { slug?: string; name: string; title: string; centerCount: string }[];
   const fallbackItems: EmirateItem[] = fallback.map((item, i) => ({
     slug: item.slug || item.name.toLowerCase().replace(/\s+/g, '-'),
     ...item,
     image: fallbackImages[i % fallbackImages.length],
   }));
-  const [items, setItems] = useState<EmirateItem[]>(fallbackItems);
+  const [items, setItems] = useState<EmirateItem[]>(() =>
+    hasInitial ? mapEmirateItems(initialEmirates as PublicEmirate[], isArabic) : fallbackItems,
+  );
   const [page, setPage] = useState(1);
   const router = useRouter();
   const isCapital = (index: number) => index === 0;
@@ -69,24 +86,18 @@ export default function ExploreByEmirate() {
   const ctaLabel = localize(content?.emiratesCtaLabel ?? '', content?.emiratesCtaLabelAr ?? '') || t('exploreCenters');
 
   useEffect(() => {
+    if (hasInitial) return;
     let cancelled = false;
     getPublishedEmirates()
       .then((list) => {
         if (cancelled || !list?.length) return;
-        const mapped: EmirateItem[] = list.map((e, i) => ({
-          slug: e.slug,
-          name: localizeTitle(e.emiratesName, e.emiratesNameAr, isArabic),
-          title: localizeTitle(e.title || e.emiratesName, e.titleAr || e.emiratesNameAr, isArabic),
-          centerCount: localizeTitle(e.centerCount, e.centerCountAr, isArabic),
-          image: e.image || fallbackImages[i % fallbackImages.length],
-        }));
-        setItems(mapped);
+        setItems(mapEmirateItems(list, isArabic));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [isArabic]);
+  }, [isArabic, hasInitial]);
 
   return (
     <Section background="default" spacing="none" id="emirates" className="py-[64px] sm:py-[80px] scroll-mt-20">
