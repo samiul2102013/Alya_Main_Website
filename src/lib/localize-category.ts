@@ -59,6 +59,9 @@ const ORGANIZATION_AR: Record<string, string> = {
 };
 
 const EMIRATE_AR: Record<string, string> = {
+  'all': 'كل الإمارات',
+  'all emirates': 'كل الإمارات',
+  'all-emirates': 'كل الإمارات',
   'abu dhabi': 'أبوظبي',
   'abudhabi': 'أبوظبي',
   'abu-dhabi': 'أبوظبي',
@@ -76,6 +79,9 @@ const EMIRATE_AR: Record<string, string> = {
 };
 
 const EMIRATE_EN: Record<string, string> = {
+  'all': 'All Emirates',
+  'all emirates': 'All Emirates',
+  'all-emirates': 'All Emirates',
   'abu dhabi': 'Abu Dhabi',
   'abudhabi': 'Abu Dhabi',
   'abu-dhabi': 'Abu Dhabi',

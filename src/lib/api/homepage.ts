@@ -58,6 +58,10 @@ export interface HomepageContent {
   initiativesCtaLabelAr: string;
   initiativesSecondaryCtaLabel: string;
   initiativesSecondaryCtaLabelAr: string;
+  ongoingInitiativesTitle: string;
+  ongoingInitiativesTitleAr: string;
+  ongoingInitiativesSubtitle: string;
+  ongoingInitiativesSubtitleAr: string;
   consultationsTitle: string;
   consultationsTitleAr: string;
   consultationsSubtitle: string;

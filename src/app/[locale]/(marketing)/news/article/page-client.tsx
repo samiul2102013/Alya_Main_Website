@@ -93,8 +93,19 @@ function useArticle(
       return { ...emptyState, notFound: true };
     }
     const rawContent = pickLocalized(detail.content, (detail as any).contentAr, isArabic);
-    const paragraphs = rawContent
-      ? rawContent.split(/\n\n+/).filter(Boolean)
+    // Content is authored in a plain textarea: paragraphs may be separated by a
+    // single newline (what the admin actually enters). Also tolerate legacy
+    // seeded HTML (<p>…</p><p>…</p>) so old articles split correctly too.
+    const normalizedContent = rawContent
+      ? (rawContent.includes('<p') || rawContent.includes('<br')
+          ? rawContent
+              .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+              .replace(/<br\s*\/?>/gi, '\n')
+              .replace(/<[^>]+>/g, '')
+          : rawContent)
+      : '';
+    const paragraphs = normalizedContent
+      ? normalizedContent.split(/\r?\n+/).map((p) => p.trim()).filter(Boolean)
       : [];
     const resourceTitles = Array.isArray(detail.resources)
       ? detail.resources

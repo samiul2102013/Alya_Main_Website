@@ -134,6 +134,9 @@
     ],
     "initiativesTitle": "المبادرات الوطنية القادمة",
     "initiativesSubtitle": "تمكين الشباب الإماراتي من الاستقرار الأسري طويل المدى وبرامج دعم الأسرة.",
+    "ongoingInitiativesTitle": "المبادرات الجارية",
+    "ongoingInitiativesSubtitle": "استكشف المبادرات الجارية حالياً في مختلف إمارات الدولة.",
+    "browseAllInitiatives": "استعرض جميع المبادرات",
     "initiativesCta": "اعرف المزيد وسجّل",
     "initiatives": [
       {

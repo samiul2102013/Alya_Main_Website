@@ -19,6 +19,7 @@ export interface PublicInitiative {
   shareUrl: string;
   isFeatured: boolean;
   isListed?: boolean;
+  stage?: 'ongoing' | 'coming_soon';
   status: string;
 }
 
