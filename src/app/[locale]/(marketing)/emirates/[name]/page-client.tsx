@@ -14,6 +14,8 @@ import {
   type PublicEmirateDetail,
   type PublicEmirateInitiative,
 } from '@/lib/api/emirates';
+import { getPublishedInitiatives, type PublicInitiative } from '@/lib/api/initiatives';
+import { emirateSlugFromName } from '@/lib/emirate-slugs';
 import { EMIRATES_IMAGES } from '@/lib/image-pools';
 
 const containerVariants = {
@@ -70,17 +72,20 @@ interface DisplayInitiative {
 }
 
 function mapInitiatives(
-  list: PublicEmirateInitiative[] | undefined,
+  list: Array<PublicEmirateInitiative | PublicInitiative> | undefined,
   isArabic: boolean,
 ): DisplayInitiative[] {
-  return (list ?? []).map((init, i) => ({
-    slug: init.slug,
-    title: pickLocalized(init.title, (init as any).titleAr, isArabic) || init.title,
-    description: pickLocalized((init as any).subtitle || (init as any).description, (init as any).subtitleAr || (init as any).descriptionAr, isArabic) || init.description || init.subtitle || init.title,
-    image: init.coverImage || fallbackInitiativeImages[i % fallbackInitiativeImages.length],
-    officialWebsiteUrl: init.officialWebsiteUrl || '',
-    shareUrl: init.shareUrl || '',
-  }));
+  return (list ?? []).map((init, i) => {
+    const item = init as PublicEmirateInitiative & { description?: string; descriptionAr?: string };
+    return {
+      slug: init.slug,
+      title: pickLocalized(init.title, item.titleAr, isArabic) || init.title,
+      description: pickLocalized(item.subtitle || item.description, item.subtitleAr || item.descriptionAr, isArabic) || item.description || item.subtitle || init.title,
+      image: init.coverImage || fallbackInitiativeImages[i % fallbackInitiativeImages.length],
+      officialWebsiteUrl: init.officialWebsiteUrl || '',
+      shareUrl: init.shareUrl || '',
+    };
+  });
 }
 
 export default function EmirateDetailPage({
@@ -89,7 +94,8 @@ export default function EmirateDetailPage({
   initialDetail?: PublicEmirateDetail | null;
 } = {}) {
   const params = useParams();
-  const name = ((params.name as string) || '').toLowerCase().replace(/\s+/g, '-');
+  const rawName = ((params.name as string) || '').toLowerCase().replace(/\s+/g, '-');
+  const name = emirateSlugFromName(rawName) ?? rawName;
   const t = useTranslations('emirateDetail');
   const tNav = useTranslations('nav');
   const locale = useLocale();
@@ -98,11 +104,16 @@ export default function EmirateDetailPage({
   const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
 
   const emiratesData = t.raw('emiratesData') as Record<string, EmirateEntry>;
-  const fallbackEntry = emiratesData[name] || emiratesData[Object.keys(emiratesData)[0]];
+  // Only fall back to the static emirate content for one of the 7 known
+  // emirates; unknown slugs must still show the not-found state.
+  const fallbackEntry = emiratesData[name] ?? null;
+  const hasKnownFallback = Boolean(fallbackEntry);
 
   const [clientEmirate, setClientEmirate] = useState<PublicEmirateDetail | null>(null);
   const [clientNotFound, setClientNotFound] = useState(false);
   const [clientInitiatives, setClientInitiatives] = useState<DisplayInitiative[]>([]);
+  const [directInitiatives, setDirectInitiatives] = useState<DisplayInitiative[] | null>(null);
+  const [directLoading, setDirectLoading] = useState(true);
 
   useEffect(() => {
     if (hasInitial) return;
@@ -112,30 +123,52 @@ export default function EmirateDetailPage({
       .then((detail) => {
         if (cancelled) return;
         if (!detail) {
-          setClientNotFound(true);
+          if (!hasKnownFallback) setClientNotFound(true);
           return;
         }
         setClientEmirate(detail);
         setClientInitiatives(mapInitiatives(detail.initiatives, isArabic));
       })
       .catch(() => {
-        if (!cancelled) setClientNotFound(true);
+        if (!cancelled && !hasKnownFallback) setClientNotFound(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [name, isArabic, hasInitial]);
+  }, [name, isArabic, hasInitial, hasKnownFallback]);
+
+  // Always load the selected emirate's initiatives from the initiatives API
+  // too, so the page still works when the emirate CMS record is missing.
+  useEffect(() => {
+    let cancelled = false;
+    setDirectLoading(true);
+    getPublishedInitiatives({ emirate: name, listed: '1', perPage: '50' })
+      .then((list) => {
+        if (!cancelled) setDirectInitiatives(mapInitiatives(list, isArabic));
+      })
+      .catch(() => {
+        if (!cancelled) setDirectInitiatives([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDirectLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [name, isArabic]);
 
   const emirate = hasInitial ? (initialDetail ?? null) : clientEmirate;
-  const notFoundState = hasInitial ? initialDetail === null : clientNotFound;
-  const initiatives = useMemo(
-    () => (hasInitial ? mapInitiatives(initialDetail?.initiatives, isArabic) : clientInitiatives),
-    [hasInitial, initialDetail, isArabic, clientInitiatives],
-  );
+  const notFoundState = hasInitial
+    ? initialDetail === null && !hasKnownFallback
+    : clientNotFound && !hasKnownFallback;
+  const initiatives = useMemo(() => {
+    if (directInitiatives !== null) return directInitiatives;
+    return hasInitial ? mapInitiatives(initialDetail?.initiatives, isArabic) : clientInitiatives;
+  }, [directInitiatives, hasInitial, initialDetail, isArabic, clientInitiatives]);
 
-  const displayName = pickLocalized(emirate?.emiratesName, emirate?.emiratesNameAr, isArabic) || pickLocalized(emirate?.title, (emirate as any)?.titleAr, isArabic) || fallbackEntry.title.split('—')[0].trim();
+  const displayName = pickLocalized(emirate?.emiratesName, emirate?.emiratesNameAr, isArabic) || pickLocalized(emirate?.title, (emirate as any)?.titleAr, isArabic) || fallbackEntry?.title.split('—')[0].trim() || '';
   const emirateImage = emirate?.image || emirateImages[name] || emirateImages['abu-dhabi'];
-  const emirateSubtitle = pickLocalized((emirate as any)?.description, (emirate as any)?.descriptionAr, isArabic) || emirate?.description || fallbackEntry.subtitle;
+  const emirateSubtitle = pickLocalized((emirate as any)?.description, (emirate as any)?.descriptionAr, isArabic) || emirate?.description || fallbackEntry?.subtitle || '';
   const orgs = t.raw('orgs') as Org[];
 
   if (notFoundState) {
@@ -220,6 +253,15 @@ export default function EmirateDetailPage({
               </p>
             </div>
 
+            {directLoading && directInitiatives === null ? (
+              <p className="text-center text-sm text-[#6B5B57] py-8">
+                {isArabic ? 'جارٍ تحميل المبادرات...' : 'Loading initiatives...'}
+              </p>
+            ) : initiatives.length === 0 ? (
+              <p className="text-center text-sm text-[#6B5B57] py-8">
+                {isArabic ? 'لا توجد مبادرات متاحة لهذه الإمارة حالياً.' : 'No initiatives available for this emirate yet.'}
+              </p>
+            ) : (
             <motion.div
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
               variants={containerVariants}
@@ -259,6 +301,7 @@ export default function EmirateDetailPage({
                 </motion.div>
               ))}
             </motion.div>
+            )}
           </div>
         </div>
       </Reveal>

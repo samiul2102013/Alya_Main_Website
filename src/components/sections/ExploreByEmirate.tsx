@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useHomepageContent } from '@/hooks/useHomepageContent';
 import { Link, useRouter } from '@/i18n/navigation';
 import { localizeTitle } from '@/lib/localize-category';
+import { emirateSlugFromName } from '@/lib/emirate-slugs';
 import Section from '../shared/Section';
 import Reveal from '../shared/Reveal';
 import Heading from '../shared/Heading';
@@ -52,12 +53,14 @@ export default function ExploreByEmirate({
   const hasInitial = initialEmirates !== undefined;
   const fallback = t.raw('emirates') as { slug?: string; name: string; title: string; centerCount: string }[];
   const fallbackItems: EmirateItem[] = fallback.map((item, i) => ({
-    slug: item.slug || item.name.toLowerCase().replace(/\s+/g, '-'),
+    slug: item.slug || emirateSlugFromName(item.name) || item.name.toLowerCase().replace(/\s+/g, '-'),
     ...item,
     image: fallbackImages[i % fallbackImages.length],
   }));
   const [items, setItems] = useState<EmirateItem[]>(() =>
-    hasInitial ? mapEmirateItems(initialEmirates as PublicEmirate[], isArabic) : fallbackItems,
+    hasInitial && initialEmirates?.length
+      ? mapEmirateItems(initialEmirates as PublicEmirate[], isArabic)
+      : fallbackItems,
   );
   const [page, setPage] = useState(1);
   const router = useRouter();

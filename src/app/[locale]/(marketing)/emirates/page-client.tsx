@@ -12,6 +12,7 @@ import { getPublishedEmirates, type PublicEmirate } from '@/lib/api/emirates';
 import { getPublishedInitiatives, type PublicInitiative } from '@/lib/api/initiatives';
 import { localizeTopicTitle, localizeContributor, localizeVideosCount } from '@/lib/localize-category';
 import { pickLocalized } from '@/lib/auto-translate';
+import { emirateSlugFromName } from '@/lib/emirate-slugs';
 import { EMIRATES_IMAGES, EMIRATES_HERO_IMAGE } from '@/lib/image-pools';
 import { usePagePresentation } from '@/hooks/usePagePresentation';
 
@@ -125,13 +126,35 @@ export default function EmiratesPage({ initialPresentation }: { initialPresentat
       // Region filtering happens client-side by emirate name (the public API
       // has no `region` param). Comparing case-insensitively on emiratesName
       // keeps it robust for both English and Arabic display names.
-      const display: DisplayItem[] = list.map((emi, i) => ({
-        slug: emi.slug,
-        image: emi.image || fallbackImages[i % fallbackImages.length],
-        name: (isArabic && ((emi as any).emiratesNameAr || (emi as any).titleAr) ? ((emi as any).emiratesNameAr || (emi as any).titleAr) : '') || (isArabic ? (emi.title || emi.emiratesName) : (emi.title || emi.emiratesName)),
-        description: isArabic && (emi as any).descriptionAr ? (emi as any).descriptionAr : (emi.description || ''),
-        count: isArabic && (emi as any).centerCountAr ? (emi as any).centerCountAr : (emi.centerCount || ''),
-      }));
+      let display: DisplayItem[];
+      if (list.length > 0) {
+        display = list.map((emi, i) => ({
+          slug: emi.slug,
+          image: emi.image || fallbackImages[i % fallbackImages.length],
+          name: (isArabic && ((emi as any).emiratesNameAr || (emi as any).titleAr) ? ((emi as any).emiratesNameAr || (emi as any).titleAr) : '') || (isArabic ? (emi.title || emi.emiratesName) : (emi.title || emi.emiratesName)),
+          description: isArabic && (emi as any).descriptionAr ? (emi as any).descriptionAr : (emi.description || ''),
+          count: isArabic && (emi as any).centerCountAr ? (emi as any).centerCountAr : (emi.centerCount || ''),
+        }));
+      } else {
+        // Fallback: the emirate CMS records are missing/unpublished, but the
+        // emirate pages and initiatives still work, so show the 7 emirates
+        // from the localized content instead of an empty "No emirates found".
+        const rawList = t.raw('list');
+        const localizedList = (Array.isArray(rawList) ? rawList : []) as { name: string; description: string; count: string }[];
+        display = localizedList.map((entry, i) => ({
+          slug: emirateSlugFromName(entry.name) ?? entry.name.toLowerCase().replace(/\s+/g, '-'),
+          image: fallbackImages[i % fallbackImages.length],
+          name: entry.name,
+          description: entry.description,
+          count: entry.count,
+        }));
+        if (q.trim()) {
+          const needle = q.trim().toLowerCase();
+          display = display.filter((item) =>
+            item.name.toLowerCase().includes(needle) || item.description.toLowerCase().includes(needle),
+          );
+        }
+      }
       if (!r) return display;
       const needle = r.trim().toLowerCase();
       return display.filter((item) => item.name.toLowerCase().includes(needle));
@@ -668,11 +691,26 @@ export default function EmiratesPage({ initialPresentation }: { initialPresentat
             >
               {topics.map((topic, i) => {
                 const Icon = topicIcons[i % topicIcons.length];
+                const topicSlug = emirateSlugFromName(topic.title);
+                const openTopic = () => {
+                  if (topicSlug) router.push(`/emirates/${topicSlug}`);
+                };
                 return (
                   <motion.div
                     key={topic.title}
                     variants={itemVariants}
-                    className="flex flex-col items-center text-center gap-4 p-6 bg-white rounded-[16px] border border-[#E8CFC1] hover:border-[#781E36] transition-colors"
+                    role={topicSlug ? 'link' : undefined}
+                    tabIndex={topicSlug ? 0 : undefined}
+                    aria-label={topicSlug ? `${topic.title} — ${t('readMore')}` : undefined}
+                    onClick={openTopic}
+                    onKeyDown={(e) => {
+                      if (!topicSlug) return;
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openTopic();
+                      }
+                    }}
+                    className={`flex flex-col items-center text-center gap-4 p-6 bg-white rounded-[16px] border border-[#E8CFC1] hover:border-[#781E36] transition-colors focus-visible:outline-2 focus-visible:outline-[#781E36] ${topicSlug ? 'cursor-pointer' : ''}`}
                   >
                     <div className="flex h-[56px] w-[56px] items-center justify-center rounded-full bg-[#FAEDE6] border border-[#E8CFC1]">
                       <Icon className="h-7 w-7 text-[#781E36]" />
